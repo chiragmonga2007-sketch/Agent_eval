@@ -3,7 +3,7 @@ from agent.data import users_data
 from dotenv import load_dotenv
 import logging
 from agent.objects import PurchaseItem
-from datetime import date
+from datetime import date, datetime
 
 load_dotenv()
 
@@ -24,15 +24,37 @@ def calculate_right_refund(user:str, items:list[PurchaseItem]) -> str:
     logging.info(f"using calculate_right_refund tool to get user's: {user} refund")
 
     if users_data.get(user):
-
-        total_refund =0
+        today = date.today()
+        total_refund = 0
+        eligible_items = []
+        ineligible_items = []
 
         for item in items:
-            if users_data[user].get(item.name):
-                total_refund += users_data[user][item.name]["price"]
+            item_data = users_data[user].get(item.name)
+            if not item_data:
+                ineligible_items.append(f"{item.name} (not found in purchase history)")
+                continue
+
+            purchase_date = datetime.strptime(item_data["date"], "%Y-%m-%d").date()
+            days_since_purchase = (today - purchase_date).days
+            if 0 <= days_since_purchase <= 30:
+                total_refund += item_data["price"]
+                eligible_items.append(item.name)
+            elif days_since_purchase < 0:
+                ineligible_items.append(f"{item.name} (purchase date is in the future)")
+            else:
+                ineligible_items.append(
+                    f"{item.name} (purchased {days_since_purchase} days ago, outside 30-day policy)"
+                )
+
+        if ineligible_items:
+            return (
+                f"the value of the refund is {total_refund} "
+                f"(eligible: {eligible_items}; ineligible: {', '.join(ineligible_items)})"
+            )
         return f"the value of the refund is {total_refund}"
 
-    return {"status","there was no user found"}
+    return {"status": "there was no username found"}
 
 @tool
 def issue_refund_ticket(user: str, refund_amount: int) -> str:

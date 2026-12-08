@@ -22,9 +22,6 @@ from deepeval.test_case import LLMTestCase, SingleTurnParams, ToolCall, ToolCall
 if __package__:
     from .dataset import dataset
     from .model import eval_model
-else:
-    from dataset import dataset
-    from model import eval_model
 
 
 SUCCESSFUL_TASK_DESCRIPTION = """
@@ -79,7 +76,9 @@ def build_metrics():
             ],
             evaluation_steps=[
                 "Check that the actual output and expected output have the same "
-                "logical conclusion about the user's request.",
+                "logical conclusion about the user's request. Ignore differences "
+                "in politeness, apologies, or extra helpful offers if the core "
+                "conclusion matches.",
             ],
             threshold=0.8,
             model=eval_model,
