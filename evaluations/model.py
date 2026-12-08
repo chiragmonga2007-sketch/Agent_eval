@@ -1,0 +1,1 @@
+eval_model = "openrouter/openai/gpt-4o-mini"
